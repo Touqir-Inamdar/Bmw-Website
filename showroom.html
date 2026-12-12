@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMW M4 — Real Showroom Interior &amp; Exploded 3D Parts</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fullscreen 3D Luxury Showroom Canvas -->
+  <canvas id="webgl-canvas" aria-label="BMW M4 Real Showroom and Exploded Parts"></canvas>
+
+  <!-- Loading Pill -->
+  <div id="model-loader" class="model-loader">
+    <span class="loader-spinner"></span>
+    <span id="loader-text">Loading Real BMW M4 &amp; Showroom...</span>
+  </div>
+
+  <!-- Navigation Header -->
+  <header class="navbar">
+    <a href="/" class="brand">
+      <svg class="bmw-roundel" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="#0b0e14" stroke="#cbd5e1" stroke-width="3" />
+        <path d="M32 32 L32 10 A22 22 0 0 1 54 32 Z" fill="#1c69d4" />
+        <path d="M32 32 L54 32 A22 22 0 0 1 32 54 Z" fill="#ffffff" />
+        <path d="M32 32 L32 54 A22 22 0 0 1 10 32 Z" fill="#1c69d4" />
+        <path d="M32 32 L10 32 A22 22 0 0 1 32 10 Z" fill="#ffffff" />
+        <circle cx="32" cy="32" r="22" fill="none" stroke="#cbd5e1" stroke-width="2" />
+      </svg>
+      <span>BMW <strong>M SHOWROOM</strong></span>
+      <span class="m-stripes" aria-hidden="true"><i></i><i></i><i></i></span>
+    </a>
+
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="/">Live Track Film</a>
+      <a href="/showroom.html" style="color: var(--text);">Showroom &amp; Parts</a>
+    </nav>
+
+    <div class="nav-actions">
+      <span id="server-status" class="status-pill" title="Node.js backend status">
+        <span class="status-indicator"></span>
+        <span class="status-text">Online</span>
+      </span>
+      <button id="toggle-lab-btn" class="btn btn-glass btn-sm" type="button">
+        Paint &amp; Spec
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating Paint & Showroom Settings Drawer -->
+  <aside id="lab-panel" class="lab-panel" aria-label="BMW Showroom Settings">
+    <div class="lab-header">
+      <div>
+        <span class="eyebrow">BMW Individual</span>
+        <h3>Showroom Spec</h3>
+      </div>
+      <button id="close-lab-btn" class="icon-btn" type="button" aria-label="Close controls">
+        &times;
+      </button>
+    </div>
+
+    <div class="lab-group">
+      <label>BMW Paint — <strong id="paint-name">Portimao Blue</strong></label>
+      <div class="palette-grid" id="palette-buttons">
+        <button class="palette-chip" data-paint="factory" type="button">
+          <span class="swatch swatch-alpine"></span>M Edition
+        </button>
+        <button class="palette-chip active" data-paint="portimao" type="button">
+          <span class="swatch swatch-portimao"></span>Portimao
+        </button>
+        <button class="palette-chip" data-paint="isle" type="button">
+          <span class="swatch swatch-isle"></span>Isle Green
+        </button>
+        <button class="palette-chip" data-paint="toronto" type="button">
+          <span class="swatch swatch-toronto"></span>Toronto Red
+        </button>
+        <button class="palette-chip" data-paint="sapphire" type="button">
+          <span class="swatch swatch-sapphire"></span>Sapphire
+        </button>
+        <button class="palette-chip" data-paint="alpine" type="button">
+          <span class="swatch swatch-alpine"></span>Alpine
+        </button>
+      </div>
+    </div>
+
+    <div class="lab-toggles">
+      <label class="toggle-row">
+        <span>Auto-Rotate Showroom</span>
+        <input id="auto-rotate-toggle" type="checkbox" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Showroom Headlights</span>
+        <input id="headlights-toggle" type="checkbox" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Translucent Glass (See Cabin)</span>
+        <input id="glass-toggle" type="checkbox" checked />
+      </label>
+    </div>
+
+    <div class="lab-footer">
+      <button id="drawer-explode-btn" class="btn btn-primary btn-sm" type="button">Explode Parts</button>
+      <button id="reset-cam-btn" class="btn btn-glass btn-sm" type="button">Reset View</button>
+    </div>
+  </aside>
+
+  <!-- Main Overlay HUD -->
+  <main class="content">
+    <section class="hero-section">
+      <div class="hero-card hero-compact">
+        <div class="telemetry-row">
+          <div class="m-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="live-telemetry">
+            <span class="rec-dot" style="background: #22c55e; box-shadow: 0 0 8px #22c55e;"></span>
+            <span id="explode-badge">ASSEMBLED</span>
+            <span>&bull;</span>
+            <span id="cam-badge">SHOWROOM 360°</span>
+          </div>
+        </div>
+
+        <span class="eyebrow">REAL INTERIOR SHOWROOM // REAL 3D PARTS</span>
+        <h1>Touch the BMW.<br />Spread &amp; Rearrange.</h1>
+        <p class="hero-subtitle">
+          Tap the real BMW M4 inside the flagship showroom to spread every part—engine, cockpit, lights, bodywork, and wheels. Tap any spread part again to rearrange it back, or step inside the cabin.
+        </p>
+
+        <!-- Camera Mode Buttons -->
+        <div class="scene-switcher" role="tablist" aria-label="Showroom Camera Views">
+          <button class="scene-tab active" data-view="exterior" role="tab" aria-selected="true" type="button">
+            <span class="tab-num">01</span>
+            <span>Showroom 360°</span>
+          </button>
+          <button class="scene-tab" data-view="cockpit" role="tab" aria-selected="false" type="button">
+            <span class="tab-num">02</span>
+            <span>Inside Cockpit</span>
+          </button>
+          <button class="scene-tab" data-view="engine" role="tab" aria-selected="false" type="button">
+            <span class="tab-num">03</span>
+            <span>Engine &amp; Chassis</span>
+          </button>
+          <button class="scene-tab" data-view="top" role="tab" aria-selected="false" type="button">
+            <span class="tab-num">04</span>
+            <span>Blueprint Top</span>
+          </button>
+        </div>
+
+        <!-- Exploded Parts Slider -->
+        <div class="lab-group" style="margin-bottom: 16px;">
+          <div class="range-label">
+            <label for="explode-slider">Part Spread (Exploded View)</label>
+            <span id="explode-value">0%</span>
+          </div>
+          <input id="explode-slider" type="range" min="0" max="1" step="0.01" value="0" />
+        </div>
+
+        <div class="hero-actions" style="margin-bottom: 16px;">
+          <button id="toggle-explode-btn" class="btn btn-primary" type="button">Spread All Parts</button>
+          <button id="inside-cabin-btn" class="btn btn-glass" type="button">Sit Inside Cabin</button>
+        </div>
+
+        <!-- Selected Real Part Inspector -->
+        <div class="recent-box" id="part-inspector">
+          <div class="recent-header">
+            <span id="part-title">Hover or touch any car part</span>
+            <span id="part-tag" class="badge">34 Real Meshes</span>
+          </div>
+          <p id="part-desc" style="margin: 0; font-size: 0.82rem; color: var(--muted);">
+            Touch the car to spread all real parts out in 3D. Hover over any part to inspect its BMW engineering specs, and touch any spread part again to rearrange the car.
+          </p>
+        </div>
+      </div>
+
+      <div class="interaction-hint">
+        <span>Drag to orbit 360° inside real showroom</span>
+        <span>&bull;</span>
+        <span>Touch car to spread / touch again to rearrange</span>
+        <span>&bull;</span>
+        <span>Hover part to inspect</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>BMW M Showroom &middot; 3D Model: BMW M4 Competition by SRT Performance™ (CC BY 4.0)</span>
+    <span id="fps-counter">60 FPS</span>
+  </footer>
+
+  <script type="module" src="/js/showroom.js"></script>
+</body>
+</html>

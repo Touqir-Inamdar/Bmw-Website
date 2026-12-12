@@ -1,0 +1,15 @@
+{
+  "name": "aetheris-3d-website",
+  "version": "1.0.0",
+  "description": "Interactive 3D website powered by Node.js, Express, and Three.js",
+  "main": "server.js",
+  "type": "module",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "three": "^0.172.0"
+  }
+}

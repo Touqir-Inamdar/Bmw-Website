@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BMW M4 — Live Cinematic 3D Driving Experience</title>
+  <link rel="stylesheet" href="/css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Fullscreen Live 3D Cinematic Driving Canvas -->
+  <canvas id="webgl-canvas" aria-label="BMW M4 Live Cinematic 3D Track"></canvas>
+
+  <!-- Model Loading Pill -->
+  <div id="model-loader" class="model-loader">
+    <span class="loader-spinner"></span>
+    <span id="loader-text">Loading BMW M4 3D Model...</span>
+  </div>
+
+  <!-- Subtle Radial Vignette Overlay -->
+  <div class="vignette" aria-hidden="true"></div>
+
+  <!-- Navigation Header -->
+  <header class="navbar">
+    <a href="#hero" class="brand">
+      <svg class="bmw-roundel" viewBox="0 0 64 64" width="28" height="28" aria-hidden="true">
+        <circle cx="32" cy="32" r="30" fill="#0b0e14" stroke="#cbd5e1" stroke-width="3" />
+        <path d="M32 32 L32 10 A22 22 0 0 1 54 32 Z" fill="#1c69d4" />
+        <path d="M32 32 L54 32 A22 22 0 0 1 32 54 Z" fill="#ffffff" />
+        <path d="M32 32 L32 54 A22 22 0 0 1 10 32 Z" fill="#1c69d4" />
+        <path d="M32 32 L10 32 A22 22 0 0 1 32 10 Z" fill="#ffffff" />
+        <circle cx="32" cy="32" r="22" fill="none" stroke="#cbd5e1" stroke-width="2" />
+      </svg>
+      <span>BMW <strong>M FILM</strong></span>
+      <span class="m-stripes" aria-hidden="true"><i></i><i></i><i></i></span>
+    </a>
+
+    <nav class="nav-links" aria-label="Main navigation">
+      <a href="#hero">Live Film</a>
+      <a href="/showroom.html">Showroom &amp; Parts</a>
+      <a href="#capabilities">Stills Gallery</a>
+      <a href="#contact">Book Drive</a>
+    </nav>
+
+    <div class="nav-actions">
+      <span id="server-status" class="status-pill" title="Node.js backend status">
+        <span class="status-indicator"></span>
+        <span class="status-text">Connecting...</span>
+      </span>
+      <button id="toggle-lab-btn" class="btn btn-glass btn-sm" type="button">
+        Director &amp; Paint
+      </button>
+    </div>
+  </header>
+
+  <!-- Floating BMW Director & Paint Drawer -->
+  <aside id="lab-panel" class="lab-panel" aria-label="BMW Director and Paint Controls">
+    <div class="lab-header">
+      <div>
+        <span class="eyebrow">Cinematic Director</span>
+        <h3>Camera &amp; Spec</h3>
+      </div>
+      <button id="close-lab-btn" class="icon-btn" type="button" aria-label="Close controls">
+        &times;
+      </button>
+    </div>
+
+    <div class="lab-group">
+      <label>BMW Paint — <strong id="paint-name">M Motorsport Edition</strong></label>
+      <div class="palette-grid" id="palette-buttons">
+        <button class="palette-chip active" data-paint="factory" type="button">
+          <span class="swatch swatch-alpine"></span>M Edition
+        </button>
+        <button class="palette-chip" data-paint="alpine" type="button">
+          <span class="swatch swatch-alpine"></span>Alpine
+        </button>
+        <button class="palette-chip" data-paint="portimao" type="button">
+          <span class="swatch swatch-portimao"></span>Portimao
+        </button>
+        <button class="palette-chip" data-paint="isle" type="button">
+          <span class="swatch swatch-isle"></span>Isle Green
+        </button>
+        <button class="palette-chip" data-paint="toronto" type="button">
+          <span class="swatch swatch-toronto"></span>Toronto Red
+        </button>
+        <button class="palette-chip" data-paint="sapphire" type="button">
+          <span class="swatch swatch-sapphire"></span>Sapphire
+        </button>
+      </div>
+    </div>
+
+    <div class="lab-group">
+      <label>Camera Angle</label>
+      <div class="palette-grid" id="camera-buttons">
+        <button class="palette-chip active" data-cam="director" type="button">Auto Film</button>
+        <button class="palette-chip" data-cam="front34" type="button">Front Track</button>
+        <button class="palette-chip" data-cam="wheel" type="button">Wheel Pan</button>
+        <button class="palette-chip" data-cam="chase" type="button">Chase Cam</button>
+        <button class="palette-chip" data-cam="drone" type="button">Aerial Drone</button>
+      </div>
+    </div>
+
+    <div class="lab-group">
+      <div class="range-label">
+        <label for="speed-slider">Driving Velocity</label>
+        <span id="speed-value">1.0x</span>
+      </div>
+      <input id="speed-slider" type="range" min="0.2" max="2.2" step="0.1" value="1" />
+    </div>
+
+    <div class="lab-group">
+      <div class="range-label">
+        <label for="bloom-slider">LED &amp; Flame Bloom</label>
+        <span id="bloom-value">0.24</span>
+      </div>
+      <input id="bloom-slider" type="range" min="0" max="1.0" step="0.02" value="0.24" />
+    </div>
+
+    <div class="lab-toggles">
+      <label class="toggle-row">
+        <span>Angel Eyes &amp; Beams</span>
+        <input id="headlights-toggle" type="checkbox" checked />
+      </label>
+      <label class="toggle-row">
+        <span>Wireframe CAD Mode</span>
+        <input id="wireframe-toggle" type="checkbox" />
+      </label>
+    </div>
+
+    <div class="lab-footer">
+      <button id="pulse-btn" class="btn btn-primary btn-sm" type="button">M Boost</button>
+      <button id="reset-cam-btn" class="btn btn-glass btn-sm" type="button">Auto Director</button>
+    </div>
+  </aside>
+
+  <!-- Main Scrollable Foreground Content -->
+  <main class="content">
+    <!-- Hero Section -->
+    <section id="hero" class="hero-section">
+      <div class="hero-card hero-compact">
+        <div class="telemetry-row">
+          <div class="m-bar" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="live-telemetry">
+            <span class="rec-dot"></span>
+            <span id="live-speed">242 KM/H</span>
+            <span>&bull;</span>
+            <span id="live-gear">GEAR 6</span>
+            <span>&bull;</span>
+            <span id="live-cam-label">AUTO DIRECTOR</span>
+          </div>
+        </div>
+
+        <span class="eyebrow">THE M4 COMPETITION // LIVE MOTION FILM</span>
+        <h1>Pure Speed.<br />Cinematic Motion.</h1>
+        <p class="hero-subtitle" id="active-scene-desc">
+          Live 3D cinematic driving film: watch the M4 Competition carve apexes at 245+ km/h with spinning alloy wheels, rushing curbs, and dynamic camera director cuts.
+        </p>
+
+        <!-- Track Environment Switcher -->
+        <div class="scene-switcher" role="tablist" aria-label="Track Environment">
+          <button class="scene-tab active" data-scene="circuit" role="tab" aria-selected="true" type="button">
+            <span class="tab-num">01</span>
+            <span>Nürburgring Track</span>
+          </button>
+          <button class="scene-tab" data-scene="autobahn" role="tab" aria-selected="false" type="button">
+            <span class="tab-num">02</span>
+            <span>Midnight Autobahn</span>
+          </button>
+        </div>
+
+        <div class="hero-actions">
+          <button id="hero-pulse-btn" class="btn btn-primary" type="button">M Downshift Boost</button>
+          <button id="hero-config-btn" class="btn btn-glass" type="button">Camera &amp; Paint</button>
+        </div>
+
+        <div class="scene-metrics" id="scene-metrics">
+          <div class="metric">
+            <span class="metric-label">Powertrain</span>
+            <strong id="metric-power">543 HP TwinPower</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Telemetry</span>
+            <strong id="metric-accel">248 km/h Cruise</strong>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Mode</span>
+            <strong id="metric-aero">M Track Mode</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="interaction-hint">
+        <span>Drag open space for manual camera</span>
+        <span>&bull;</span>
+        <span>Click the BMW for exhaust flame boost</span>
+        <span>&bull;</span>
+        <span>Keys 1–4 switch camera angles</span>
+      </div>
+    </section>
+
+    <!-- Photorealistic BMW Stills Gallery -->
+    <section id="capabilities" class="section">
+      <div class="section-header">
+        <span class="eyebrow">BMW M4 Photography</span>
+        <h2>Studio &amp; Circuit Stills</h2>
+        <p>
+          Explore high-resolution BMW M4 Competition studio and track photography alongside the live 3D driving film above.
+        </p>
+      </div>
+
+      <div class="cards-grid cards-grid-4">
+        <article class="glass-card media-card" data-paint-jump="alpine" data-env-jump="circuit">
+          <div class="card-thumb">
+            <img src="/assets/bmw-road-track.jpg" alt="Alpine White BMW M4 Speeding on Road Race Track" loading="lazy" />
+          </div>
+          <span class="card-tag">Circuit · Alpine White</span>
+          <h3>High-Speed Road Track</h3>
+          <p>
+            Carving past red-and-white apex curbing with spinning wheels and motion-blurred tarmac.
+          </p>
+          <span class="card-link">Drive Alpine White on Circuit &rarr;</span>
+        </article>
+
+        <article class="glass-card media-card" data-paint-jump="toronto" data-env-jump="autobahn">
+          <div class="card-thumb">
+            <img src="/assets/bmw-autobahn-night.jpg" alt="Toronto Red BMW M4 on Night Autobahn" loading="lazy" />
+          </div>
+          <span class="card-tag">Autobahn · Toronto Red</span>
+          <h3>Night Highway Run</h3>
+          <p>
+            Wet asphalt reflections, glowing Angel Eyes beams, and midnight velocity streaks.
+          </p>
+          <span class="card-link">Drive Toronto Red at Night &rarr;</span>
+        </article>
+
+        <article class="glass-card media-card" data-paint-jump="portimao" data-env-jump="circuit">
+          <div class="card-thumb">
+            <img src="/assets/bmw-studio-blue.jpg" alt="Portimao Blue BMW M4 Competition Studio Front" loading="lazy" />
+          </div>
+          <span class="card-tag">Showroom · Portimao Blue</span>
+          <h3>Illuminated Kidney Grille</h3>
+          <p>
+            Signature twin-corona LED Angel Eyes and sculpted carbon fiber front splitter.
+          </p>
+          <span class="card-link">Apply Portimao Blue &rarr;</span>
+        </article>
+
+        <article class="glass-card media-card" data-paint-jump="isle" data-env-jump="circuit">
+          <div class="card-thumb">
+            <img src="/assets/bmw-wind-tunnel.jpg" alt="Isle of Man Green BMW M4 in Wind Tunnel" loading="lazy" />
+          </div>
+          <span class="card-tag">Aero · Isle of Man Green</span>
+          <h3>Wind Tunnel CFD</h3>
+          <p>
+            Laminar airflow streams flowing cleanly across the M carbon roof and spoiler.
+          </p>
+          <span class="card-link">Apply Isle of Man Green &rarr;</span>
+        </article>
+
+        <article class="glass-card media-card" data-paint-jump="sapphire" data-env-jump="autobahn">
+          <div class="card-thumb">
+            <img src="/assets/bmw-rear-studio.jpg" alt="Black Sapphire BMW M4 Rear Three-Quarter" loading="lazy" />
+          </div>
+          <span class="card-tag">Rear · Black Sapphire</span>
+          <h3>Rear Diffuser &amp; Quad Exhaust</h3>
+          <p>
+            Sculpted L-shaped LED taillights, carbon diffuser, and quad titanium exhaust tips.
+          </p>
+          <span class="card-link">Apply Black Sapphire &rarr;</span>
+        </article>
+      </div>
+    </section>
+
+    <!-- Book a Test Drive / Node.js API Section -->
+    <section id="contact" class="section contact-section">
+      <div class="contact-grid">
+        <div class="contact-info">
+          <span class="eyebrow">Node.js Reservation API</span>
+          <h2>Reserve a Test Drive</h2>
+          <p>
+            Lock in your preferred BMW paint and model configuration. Submissions are validated and saved directly via the Express <code>POST /api/contact</code> endpoint.
+          </p>
+
+          <div class="recent-box">
+            <div class="recent-header">
+              <span>Recent Reservations</span>
+              <span id="tx-count" class="badge">0</span>
+            </div>
+            <ul id="tx-list" class="tx-list">
+              <li class="tx-empty">No reservations yet. Book the first drive!</li>
+            </ul>
+          </div>
+        </div>
+
+        <form id="contact-form" class="glass-card contact-form">
+          <div class="form-field">
+            <label for="name">Driver Name</label>
+            <input id="name" name="name" type="text" placeholder="Alex Mercer" required />
+          </div>
+
+          <div class="form-field">
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" placeholder="alex@bmw-studio.dev" required />
+          </div>
+
+          <div class="form-field">
+            <label for="projectType">BMW Model</label>
+            <select id="projectType" name="projectType">
+              <option value="BMW M4 Competition Coupé">BMW M4 Competition Coupé</option>
+              <option value="BMW M3 CS Sedan">BMW M3 CS Sedan</option>
+              <option value="BMW M8 Gran Coupé">BMW M8 Gran Coupé</option>
+              <option value="BMW i7 M70 xDrive">BMW i7 M70 xDrive</option>
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label for="paintInput">Selected Paint Finish</label>
+            <input id="paintInput" name="paint" type="text" value="Alpine White" readonly />
+          </div>
+
+          <div class="form-field">
+            <label for="message">Preferred Date / Notes</label>
+            <textarea id="message" name="message" rows="3" placeholder="Weekend track-day test drive inquiry..." required></textarea>
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-full">Reserve BMW Experience</button>
+          <p id="form-feedback" class="form-feedback" role="status" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <span>BMW M Spatial Studio &middot; 3D Model: BMW M4 Competition by SRT Performance™ (CC BY 4.0)</span>
+    <span id="fps-counter">60 FPS</span>
+  </footer>
+
+  <script type="module" src="/js/main.js"></script>
+</body>
+</html>
